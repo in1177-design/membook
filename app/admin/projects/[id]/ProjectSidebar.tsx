@@ -19,19 +19,22 @@ export default function ProjectSidebar({ allProjects }: Props) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
-  const urlProjectId = pathname.match(/^\/admin\/projects\/([^/]+)(?:\/(?:album|preview|settings|build))?$/)?.[1];
+  const urlProjectId = pathname.match(/^\/admin\/projects\/([^/]+)(?:\/(?:album|preview|settings|build|summary))?$/)?.[1];
   const isAllProjectsRoute = pathname === "/admin/projects";
   const isAlbumRoute = /^\/admin\/projects\/[^/]+\/album$/.test(pathname);
   const isPreviewRoute = /^\/admin\/projects\/[^/]+\/preview$/.test(pathname);
   const isSettingsRoute = /^\/admin\/projects\/[^/]+\/settings$/.test(pathname);
   const isBuildRoute = /^\/admin\/projects\/[^/]+\/build$/.test(pathname);
+  const isSummaryRoute = /^\/admin\/projects\/[^/]+\/summary$/.test(pathname);
   const isStyleGuideActive = pathname === "/admin/style-guide";
   const activeProject = allProjects.find((p) => p.id === urlProjectId) ?? allProjects[0];
-  const isStoryActive = activeProject.id === urlProjectId && !isAlbumRoute && !isPreviewRoute && !isSettingsRoute && !isBuildRoute;
+  const isStoryActive =
+    activeProject.id === urlProjectId && !isAlbumRoute && !isPreviewRoute && !isSettingsRoute && !isBuildRoute && !isSummaryRoute;
   const isAlbumActive = activeProject.id === urlProjectId && isAlbumRoute;
   const isPreviewActive = activeProject.id === urlProjectId && isPreviewRoute;
   const isSettingsActive = activeProject.id === urlProjectId && isSettingsRoute;
   const isBuildActive = activeProject.id === urlProjectId && isBuildRoute;
+  const isSummaryActive = activeProject.id === urlProjectId && isSummaryRoute;
   const { id: projectId, name: projectName, totalParticipants, submittedCount } = activeProject;
 
   const pct = totalParticipants > 0 ? Math.round((submittedCount / totalParticipants) * 100) : 0;
@@ -188,6 +191,13 @@ export default function ProjectSidebar({ allProjects }: Props) {
             collapsed={collapsed}
             active={isAlbumActive}
             onClick={isAlbumActive ? undefined : () => router.push(`/admin/projects/${projectId}/album`)}
+          />
+          <SidebarItem
+            icon={<ListIcon />}
+            label="כל הברכות"
+            collapsed={collapsed}
+            active={isSummaryActive}
+            onClick={isSummaryActive ? undefined : () => router.push(`/admin/projects/${projectId}/summary`)}
           />
         </nav>
 
@@ -403,6 +413,17 @@ function ColumnsIcon() {
     <svg width="17" height="17" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0 }}>
       <rect x="3" y="3" width="14" height="14" rx="2" stroke="#d4d2cd" strokeWidth="1.3" />
       <path d="M8.3 3v14M13.7 3v14" stroke="#d4d2cd" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0 }}>
+      <circle cx="4" cy="5.5" r="1.2" fill="#d4d2cd" />
+      <circle cx="4" cy="10" r="1.2" fill="#d4d2cd" />
+      <circle cx="4" cy="14.5" r="1.2" fill="#d4d2cd" />
+      <path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9" stroke="#d4d2cd" strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }
