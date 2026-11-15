@@ -5,7 +5,6 @@ import { BOOK_STYLES, PhotoPage, MobileHero } from "./SubmissionBook";
 import AdjustableCoverHero from "./AdjustableCoverHero";
 import IntroStep from "./steps/IntroStep";
 import QuestionsStep from "./steps/QuestionsStep";
-import PhotoDateStep from "./steps/PhotoDateStep";
 import ChooseQuestionStep from "./steps/ChooseQuestionStep";
 import AnswerQuestionStep from "./steps/AnswerQuestionStep";
 import BlessingStep from "./steps/BlessingStep";
@@ -95,7 +94,7 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   }
 }
 
-const STEP_ORDER_ALL: StepId[] = ["intro", "questions", "photoDate", "preview"];
+const STEP_ORDER_ALL: StepId[] = ["intro", "questions", "photo", "preview"];
 const STEP_ORDER_PICK_ONE: StepId[] = ["intro", "blessing", "chooseQuestion", "answerQuestion", "photo", "preview"];
 
 // Shown via a styled .sub-confirm-* dialog (not the native window.confirm)
@@ -610,7 +609,7 @@ export default function SubmissionWizard({
     // Move on immediately — each answer already autosaved on blur, so this
     // save is only a safety net; waiting on it left the button looking dead
     // for ~2.5s on the live site.
-    dispatch({ type: "GO_TO_STEP", step: "photoDate" });
+    dispatch({ type: "GO_TO_STEP", step: "photo" });
     dispatch({ type: "SAVE_START" });
     try {
       await postSubmission({
@@ -620,26 +619,6 @@ export default function SubmissionWizard({
       dispatch({ type: "SAVE_SUCCESS" });
     } catch (e) {
       dispatch({ type: "SAVE_ERROR", error: e instanceof Error ? e.message : "שגיאה" });
-    }
-  }
-
-  async function handleNextFromPhotoDate() {
-    dispatch({ type: "SAVE_START" });
-    try {
-      const mediaAsset = state.photo ? await uploadPhoto(state.photo) : null;
-      await postSubmission({
-        kind: "autosave",
-        answers: [],
-        dateLocation: state.dateLocation,
-        mediaAsset,
-      });
-      if (mediaAsset) {
-        dispatch({ type: "SET_PHOTO", file: null, previewUrl: mediaAsset.url });
-      }
-      dispatch({ type: "SAVE_SUCCESS" });
-      dispatch({ type: "GO_TO_STEP", step: "preview" });
-    } catch (e) {
-      dispatch({ type: "SAVE_ERROR", error: e instanceof Error ? e.message : "משהו השתבש בהעלאת התמונה, נסי שוב" });
     }
   }
 
@@ -844,22 +823,13 @@ export default function SubmissionWizard({
           blessingText={questionMode === "PICK_ONE" ? state.blessingText : null}
           blessingSignedBy={questionMode === "PICK_ONE" ? state.blessingSignedBy : null}
           onBackToEdit={() => dispatch({ type: "GO_TO_STEP", step: backToEditStep })}
-          // ALL mode has no dedicated "answerQuestion"/"photo" screens of its
-          // own (see STEP_ORDER_ALL) — a question card's "עריכה" link goes
-          // back to the shared questions list, and the photo panel's goes to
-          // the combined photo/date step, instead of PICK_ONE's standalone
-          // ones.
+          // ALL mode has no answerQuestion screen (see STEP_ORDER_ALL) — a
+          // question card's "עריכה" link goes back to the shared questions
+          // list instead.
           onEdit={(step) =>
             dispatch({
               type: "GO_TO_STEP",
-              step:
-                questionMode === "ALL"
-                  ? step === "answerQuestion"
-                    ? "questions"
-                    : step === "photo"
-                      ? "photoDate"
-                      : step
-                  : step,
+              step: questionMode === "ALL" && step === "answerQuestion" ? "questions" : step,
             })
           }
           onConfirm={handleConfirmFinal}
@@ -881,21 +851,6 @@ export default function SubmissionWizard({
           hideBlessing={questionMode === "ALL"}
           showAllQuestions={questionMode === "ALL"}
         />
-      ) : state.step === "photoDate" ? (
-        <div className="sub-book-outer">
-          <div className="sub-book">
-            <PhotoDateStep
-              lang={state.lang}
-              c={c}
-              photoPreviewUrl={state.photoPreviewUrl}
-              onPhotoChange={handlePhotoChange}
-              onBack={() => dispatch({ type: "GO_TO_STEP", step: "questions" })}
-              onNext={handleNextFromPhotoDate}
-              isSaving={state.saveStatus === "saving"}
-              error={state.saveError}
-            />
-          </div>
-        </div>
       ) : state.step === "photo" ? (
         <div className="sub-book-outer">
           <div className="sub-book">
@@ -905,7 +860,7 @@ export default function SubmissionWizard({
               photoPreviewUrl={state.photoPreviewUrl}
               coverImageUrl={coverImageUrl}
               onPhotoChange={handlePhotoChange}
-              onBack={() => dispatch({ type: "GO_TO_STEP", step: "answerQuestion" })}
+              onBack={() => dispatch({ type: "GO_TO_STEP", step: questionMode === "ALL" ? "questions" : "answerQuestion" })}
               onNext={handleNextFromPhoto}
               isSaving={state.saveStatus === "saving"}
               error={state.saveError}

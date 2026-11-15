@@ -42,11 +42,10 @@ export function questionHelper(q: Question, lang: Lang): string | undefined {
 export type StepId =
   | "intro"
   | "questions" // ALL only
-  | "photoDate" // ALL only
   | "chooseQuestion" // PICK_ONE only
   | "answerQuestion" // PICK_ONE only
   | "blessing" // PICK_ONE only
-  | "photo" // PICK_ONE only
+  | "photo"
   | "preview"
   | "done";
 
