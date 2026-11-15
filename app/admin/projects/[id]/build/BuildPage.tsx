@@ -5,13 +5,20 @@ import IntroStep from "../../../../i/[token]/steps/IntroStep";
 import BlessingStep from "../../../../i/[token]/steps/BlessingStep";
 import ChooseQuestionStep from "../../../../i/[token]/steps/ChooseQuestionStep";
 import AnswerQuestionStep from "../../../../i/[token]/steps/AnswerQuestionStep";
+import QuestionsStep from "../../../../i/[token]/steps/QuestionsStep";
 import { PhotoStepForm, PhotoDropPanel } from "../../../../i/[token]/steps/PhotoStep";
 import { DoneStepForm } from "../../../../i/[token]/steps/DoneStep";
 import { BookTextPage, PhotoPage, MobileHero, BOOK_STYLES } from "../../../../i/[token]/SubmissionBook";
 import AdjustableCoverHero from "../../../../i/[token]/AdjustableCoverHero";
 import { WIZARD_EXTRA_STYLES } from "../../../../i/[token]/SubmissionWizard";
-import { CONTENT, introGuidanceFor, eventTypeLabelFor, PICK_ONE_FALLBACK_TEXT } from "../../../../i/[token]/content";
-import type { Lang, Question } from "../../../../i/[token]/types";
+import {
+  CONTENT,
+  introGuidanceFor,
+  applyClosingTextOverride,
+  eventTypeLabelFor,
+  PICK_ONE_FALLBACK_TEXT,
+} from "../../../../i/[token]/content";
+import type { Lang, Question, WizardAction } from "../../../../i/[token]/types";
 import { updateProjectGuestText, updateProjectQuestions, deleteProjectQuestion } from "../../../../../lib/actions";
 import { colors } from "../../formStyles";
 
@@ -50,6 +57,9 @@ type ProjectData = {
   photoRequestTextHe: string | null;
   photoRequestTextRu: string | null;
   photoRequestTextEn: string | null;
+  closingTextHe: string | null;
+  closingTextRu: string | null;
+  closingTextEn: string | null;
   questions: ProjectQuestion[];
 };
 
@@ -58,25 +68,33 @@ type ProjectData = {
 // to represent an in-progress, not-yet-saved draft row.
 type QuestionRow = { id: string | null; textHe: string; textRu: string; textEn: string };
 
-// Mirrors the real PICK_ONE step order (intro → blessing → chooseQuestion →
-// answerQuestion → photo → preview → done). All six are wired up as tabs
-// here, but "done" is virtual — same as the real guest wizard
-// (SubmissionWizard.tsx) — so it's unlabeled/uncounted below rather than
-// "6 - ...".
-const STEP_LABELS = [
-  { id: "intro", label: "1 - הסבר" },
-  { id: "blessing", label: "2 - ברכה" },
-  { id: "question", label: "3 - שאלה" },
-  { id: "photo", label: "4 - תמונה" },
-  { id: "preview", label: "5 - תצוגה ואישור" },
-  { id: "done", label: "נשלח!" },
-];
-
-// The guest-facing "step N of TOTAL" count, matching the real guest wizard's
-// STEP_DISPLAY_TOTAL_PICK_ONE — "done" is a virtual, uncounted screen (shown
-// once right after a real send, never numbered as its own step), so this is
-// STEP_LABELS.length - 1, not STEP_LABELS.length.
-const STEP_DISPLAY_TOTAL = STEP_LABELS.length - 1;
+// Mirrors the real step order of each mode (SubmissionWizard.tsx's
+// STEP_ORDER_PICK_ONE/STEP_ORDER_ALL): PICK_ONE is intro → blessing →
+// chooseQuestion → answerQuestion → photo → preview → done (5 real steps);
+// ALL is intro → questions → photo/date → preview → done (4 real steps, no
+// blessing — a project that wants one just adds it as one of its own
+// questions). Same "question"/"photo" activeStep ids either way, just at
+// different positions, since the content below each is already mode-
+// agnostic. "done" is virtual — same as the real guest wizard — so it's
+// unlabeled/uncounted below rather than its own numbered step.
+function stepLabelsFor(questionMode: "ALL" | "PICK_ONE") {
+  return questionMode === "ALL"
+    ? [
+        { id: "intro", label: "1 - הסבר" },
+        { id: "question", label: "2 - שאלות" },
+        { id: "photo", label: "3 - תמונה" },
+        { id: "preview", label: "4 - תצוגה ואישור" },
+        { id: "done", label: "נשלח!" },
+      ]
+    : [
+        { id: "intro", label: "1 - הסבר" },
+        { id: "blessing", label: "2 - ברכה" },
+        { id: "question", label: "3 - שאלה" },
+        { id: "photo", label: "4 - תמונה" },
+        { id: "preview", label: "5 - תצוגה ואישור" },
+        { id: "done", label: "נשלח!" },
+      ];
+}
 
 const QUESTION_PLACEHOLDER: Record<Lang, (n: number) => string> = {
   HE: (n) => `שאלה מספר ${n}`,
@@ -96,6 +114,17 @@ type ActiveStep = (typeof ACTIVE_STEPS)[number];
 const ALL_LANGS: Lang[] = ["HE", "RU", "EN"];
 
 export default function BuildPage({ project }: { project: ProjectData }) {
+  const isAllMode = project.questionMode === "ALL";
+  const STEP_LABELS = stepLabelsFor(project.questionMode);
+  // "done" is virtual (see stepLabelsFor's comment) — one less than the full
+  // label list either way.
+  const STEP_DISPLAY_TOTAL = STEP_LABELS.length - 1;
+  // ALL has no blessing step at all (see stepLabelsFor above) — question/
+  // photo/preview each sit one position earlier than in PICK_ONE.
+  const questionStepNumber = isAllMode ? 2 : 3;
+  const photoStepNumber = isAllMode ? 3 : 4;
+  const previewStepNumber = isAllMode ? 4 : 5;
+
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [activeStep, setActiveStep] = useState<ActiveStep>("intro");
   const [previewLang, setPreviewLang] = useState<Lang>("HE");
@@ -133,6 +162,11 @@ export default function BuildPage({ project }: { project: ProjectData }) {
     RU: project.photoRequestTextRu ?? "",
     EN: project.photoRequestTextEn ?? "",
   });
+  const [closingText, setClosingText] = useState<Record<Lang, string>>({
+    HE: project.closingTextHe ?? "",
+    RU: project.closingTextRu ?? "",
+    EN: project.closingTextEn ?? "",
+  });
   const [questions, setQuestions] = useState<QuestionRow[]>(
     project.questions.length > 0
       ? project.questions.map((q) => ({ id: q.id, textHe: q.textHe, textRu: q.textRu ?? "", textEn: q.textEn ?? "" }))
@@ -154,6 +188,17 @@ export default function BuildPage({ project }: { project: ProjectData }) {
   const [previewAnswer, setPreviewAnswer] = useState("");
   const [previewBlessingText, setPreviewBlessingText] = useState("");
   const [previewBlessingSignedBy, setPreviewBlessingSignedBy] = useState("");
+  // ALL-mode-only counterpart of the two above — every question is answered
+  // free-text on one screen (QuestionsStep, same component the real guest
+  // wizard uses) instead of choosing one. previewActiveQuestionId tracks
+  // which question card is expanded, mirroring QuestionsStep's own
+  // activeQuestionId/SET_ACTIVE_QUESTION behavior.
+  const [previewAnswersAll, setPreviewAnswersAll] = useState<Record<string, string>>({});
+  const [previewActiveQuestionId, setPreviewActiveQuestionId] = useState<string | null>(null);
+  function previewQuestionsDispatch(action: WizardAction) {
+    if (action.type === "SET_ACTIVE_QUESTION") setPreviewActiveQuestionId(action.id);
+    else if (action.type === "SET_ANSWER") setPreviewAnswersAll((prev) => ({ ...prev, [action.questionId]: action.text }));
+  }
 
   function changeStep(step: ActiveStep) {
     setActiveStep(step);
@@ -182,6 +227,9 @@ export default function BuildPage({ project }: { project: ProjectData }) {
         photoRequestTextHe: photoRequestText.HE.trim() || null,
         photoRequestTextRu: photoRequestText.RU.trim() || null,
         photoRequestTextEn: photoRequestText.EN.trim() || null,
+        closingTextHe: closingText.HE.trim() || null,
+        closingTextRu: closingText.RU.trim() || null,
+        closingTextEn: closingText.EN.trim() || null,
       });
       setSaveStatus("saved");
     } catch {
@@ -205,6 +253,14 @@ export default function BuildPage({ project }: { project: ProjectData }) {
 
   function photoRequestTextFor(lang: Lang): string {
     return photoRequestText[lang].trim() || photoRequestText.HE.trim() || PICK_ONE_FALLBACK_TEXT[lang].photoRequest;
+  }
+
+  // Falls back to the other language's typed value like the other textFor()
+  // helpers above, but NOT to the mode's own default closingBody — that
+  // fallback is applyClosingTextOverride's job below (it needs to know
+  // whether there's truly no override at all, not just an empty string).
+  function closingTextFor(lang: Lang): string {
+    return closingText[lang].trim() || closingText.HE.trim();
   }
 
   async function handleQuestionBlur() {
@@ -269,7 +325,11 @@ export default function BuildPage({ project }: { project: ProjectData }) {
     previewQuestionList.find((q) => q.id === previewSelectedId) ?? (previewSubStep === "answer" ? previewQuestionList[0] : undefined);
 
   const eyebrowCaption = project.eventType ? `אלבום מתנה (${project.eventType})` : "אלבום מתנה";
-  const guidanceMap = introGuidanceFor(project.questionMode);
+  const guidanceMap = applyClosingTextOverride(introGuidanceFor(project.questionMode), {
+    HE: closingTextFor("HE"),
+    RU: closingTextFor("RU"),
+    EN: closingTextFor("EN"),
+  });
 
   return (
     <main>
@@ -418,7 +478,7 @@ export default function BuildPage({ project }: { project: ProjectData }) {
               onConfirm={() => {}}
               isSubmitting={false}
               error={null}
-              stepNumber={5}
+              stepNumber={previewStepNumber}
               stepTotal={STEP_DISPLAY_TOTAL}
               isAdminPreview
             />
@@ -467,7 +527,7 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                 onNext={() => {}}
                 isSaving={false}
                 error={null}
-                stepNumber={4}
+                stepNumber={photoStepNumber}
                 stepTotal={STEP_DISPLAY_TOTAL}
                 photoPreviewUrl={null}
               />
@@ -508,6 +568,24 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                 stepNumber={2}
                 stepTotal={STEP_DISPLAY_TOTAL}
               />
+            ) : isAllMode ? (
+              // ALL mode: every question answered free-text on one screen —
+              // same QuestionsStep component the real guest wizard uses, fed
+              // by a tiny local dispatch shim (previewQuestionsDispatch)
+              // since there's no real reducer here. QuestionsStep itself
+              // takes no stepNumber prop (its eyebrow is a plain title, no
+              // "Step N of Total" — matches the real wizard).
+              <QuestionsStep
+                questions={previewQuestionList}
+                lang={previewLang}
+                c={CONTENT[previewLang]}
+                answers={previewAnswersAll}
+                activeQuestionId={previewActiveQuestionId}
+                dispatch={previewQuestionsDispatch}
+                onBlurAnswer={() => {}}
+                onBack={() => {}}
+                onNext={() => {}}
+              />
             ) : previewSubStep === "choose" || !previewSelectedQuestion ? (
               <ChooseQuestionStep
                 questions={previewQuestionList}
@@ -519,7 +597,7 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                   setPreviewSubStep("answer");
                 }}
                 onBack={() => {}}
-                stepNumber={3}
+                stepNumber={questionStepNumber}
                 stepTotal={STEP_DISPLAY_TOTAL}
               />
             ) : (
@@ -533,7 +611,7 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                 onNext={() => {}}
                 isSaving={false}
                 error={null}
-                stepNumber={3}
+                stepNumber={questionStepNumber}
                 stepTotal={STEP_DISPLAY_TOTAL}
               />
             )
@@ -650,7 +728,18 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                           ))}
                         </ol>
                         <p className="sub-intro-guidance-heading">{guidanceMap[lang].closingHeading}</p>
-                        <p className="sub-intro-guidance-closing">{guidanceMap[lang].closingBody}</p>
+                      </div>
+
+                      <p className="build-field-caption">טקסט סיום ("{guidanceMap[lang].closingHeading}"):</p>
+                      <div className="build-field-box">
+                        <textarea
+                          rows={3}
+                          value={closingText[lang]}
+                          placeholder={guidanceMap[lang].closingBody}
+                          onChange={(e) => setClosingText((prev) => ({ ...prev, [lang]: e.target.value }))}
+                          onBlur={handleBlur}
+                          style={{ direction: lang === "HE" ? "rtl" : "ltr", textAlign: lang === "HE" ? "right" : "left" }}
+                        />
                       </div>
                     </>
                   ) : (

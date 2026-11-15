@@ -4,7 +4,7 @@ import { prisma } from "../../../lib/prisma";
 import { detectDeviceType, detectIsBot } from "../../../lib/tracking";
 import { isPastGracePeriod } from "../../../lib/linkValidity";
 import SubmissionWizard from "./SubmissionWizard";
-import { CONTENT, PICK_ONE_FALLBACK_TEXT, introGuidanceFor, eventTypeLabelFor } from "./content";
+import { CONTENT, PICK_ONE_FALLBACK_TEXT, introGuidanceFor, applyClosingTextOverride, eventTypeLabelFor } from "./content";
 
 export const dynamic = "force-dynamic";
 
@@ -143,6 +143,13 @@ export default async function InviteePage({ params }: { params: Promise<{ token:
     EN: eventTypeLabelFor(project.eventType, "EN"),
   };
 
+  const closingTextOverrides = {
+    HE: project.closingTextHe ?? "",
+    RU: project.closingTextRu ?? project.closingTextHe ?? "",
+    EN: project.closingTextEn ?? project.closingTextHe ?? "",
+  };
+  const introGuidance = applyClosingTextOverride(introGuidanceFor(project.questionMode), closingTextOverrides);
+
   return (
     <>
       <style>{`
@@ -167,7 +174,7 @@ export default async function InviteePage({ params }: { params: Promise<{ token:
             headlineTexts={headlineTexts}
             content={CONTENT}
             introTexts={introTexts}
-            introGuidance={introGuidanceFor(project.questionMode)}
+            introGuidance={introGuidance}
             eventTypeLabels={eventTypeLabels}
             photoRequestTexts={photoRequestTexts}
             blessingPromptTexts={blessingPromptTexts}

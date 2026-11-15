@@ -138,9 +138,10 @@ export const PICK_ONE_INTRO_GUIDANCE: Record<string, IntroGuidance> = {
   },
 };
 
-// Same idea, ALL-mode projects — guests answer every question (no blessing
-// step, no picking one), so the process description is different, but the
-// text is equally fixed/non-editable, just translated per language.
+// Same idea, ALL-mode projects — guests answer every question (no separate
+// blessing step; a project that wants a blessing just adds it as one of its
+// own questions), so the process description is different, but the text is
+// equally fixed/non-editable, just translated per language.
 export const ALL_MODE_INTRO_GUIDANCE: Record<string, IntroGuidance> = {
   HE: {
     stepsHeading: "כך זה עובד:",
@@ -173,6 +174,23 @@ export const ALL_MODE_INTRO_GUIDANCE: Record<string, IntroGuidance> = {
 
 export function introGuidanceFor(mode: "ALL" | "PICK_ONE"): Record<string, IntroGuidance> {
   return mode === "PICK_ONE" ? PICK_ONE_INTRO_GUIDANCE : ALL_MODE_INTRO_GUIDANCE;
+}
+
+// Overrides a mode's fixed "מה יקרה בסוף?" closing paragraph with a
+// project's own wording (Project.closingText*) — the heading and numbered
+// steps above it always stay the fixed per-mode copy; only closingBody is
+// ever project-specific. A blank/missing override (one not passed, or
+// trimming to "") keeps that mode's own default untouched.
+export function applyClosingTextOverride(
+  base: Record<string, IntroGuidance>,
+  overrides: Partial<Record<Lang, string>>
+): Record<string, IntroGuidance> {
+  const result: Record<string, IntroGuidance> = {};
+  for (const lang of Object.keys(base)) {
+    const override = overrides[lang as Lang]?.trim();
+    result[lang] = override ? { ...base[lang], closingBody: override } : base[lang];
+  }
+  return result;
 }
 
 // "Step N of Total" — shared by the overall wizard progress bar and by

@@ -395,6 +395,9 @@ export async function updateProjectGuestText(
     photoRequestTextHe?: string | null;
     photoRequestTextRu?: string | null;
     photoRequestTextEn?: string | null;
+    closingTextHe?: string | null;
+    closingTextRu?: string | null;
+    closingTextEn?: string | null;
   }
 ) {
   await prisma.project.update({ where: { id: projectId }, data: fields });

@@ -103,6 +103,16 @@ model Project {
   blessingPromptTextRu String?
   blessingPromptTextEn String?
 
+  // Overrides the intro step's fixed "מה יקרה בסוף?" closing paragraph
+  // (PICK_ONE_INTRO_GUIDANCE/ALL_MODE_INTRO_GUIDANCE's closingBody in
+  // content.ts) with project-specific wording — null keeps that mode's own
+  // default. The heading itself and the numbered steps above it stay fixed;
+  // only this one paragraph is ever project-editable. Per-language,
+  // HE-fallback pattern as introText*/photoRequestText* above.
+  closingTextHe String?
+  closingTextRu String?
+  closingTextEn String?
+
   // Reusable message templates for contacting guests (composed once per
   // project, not sent automatically yet — no dispatch feature exists). Guest
   // list stays as Invitee rows; nothing per-guest is stored here. Support

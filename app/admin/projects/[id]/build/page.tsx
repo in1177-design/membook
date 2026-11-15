@@ -35,6 +35,9 @@ export default async function ProjectBuildPage({ params }: { params: Promise<{ i
         photoRequestTextHe: project.photoRequestTextHe,
         photoRequestTextRu: project.photoRequestTextRu,
         photoRequestTextEn: project.photoRequestTextEn,
+        closingTextHe: project.closingTextHe,
+        closingTextRu: project.closingTextRu,
+        closingTextEn: project.closingTextEn,
         questions: project.questions.map((q) => ({
           id: q.id,
           textHe: q.textHe,
