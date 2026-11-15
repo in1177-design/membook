@@ -53,7 +53,8 @@ export type StepId =
 export type WizardAction =
   | { type: "SET_LANG"; lang: Lang }
   | { type: "SET_ANSWER"; questionId: string; text: string }
-  | { type: "SET_ACTIVE_QUESTION"; id: string | null }
+  // exclusive: PICK_ONE only — also drops every other question's answer.
+  | { type: "SET_ACTIVE_QUESTION"; id: string | null; exclusive?: boolean }
   | { type: "SET_BLESSING_TEXT"; text: string }
   | { type: "SET_BLESSING_SIGNED_BY"; value: string }
   | { type: "SET_DATE_LOCATION"; value: string }

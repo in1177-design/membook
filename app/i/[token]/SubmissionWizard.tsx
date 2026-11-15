@@ -51,12 +51,11 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
     case "SET_ANSWER":
       return { ...state, answers: { ...state.answers, [action.questionId]: action.text } };
     case "SET_ACTIVE_QUESTION":
-      // Only ever dispatched from the PICK_ONE chooseQuestion step — exactly
-      // one question should ever be answered, so switching to a different
-      // question drops any other question's typed/saved answer instead of
-      // leaving it in state.answers alongside the new one (which used to
-      // mean handleConfirmFinal's Object.entries(state.answers) sent BOTH,
-      // saving two Answer rows for a project meant to have just one).
+      // exclusive (PICK_ONE's chooseQuestion): exactly one question should
+      // ever be answered, so switching drops every other answer. ALL mode's
+      // QuestionsStep also dispatches this just to expand/collapse a card —
+      // there it must only move the active card and keep every answer.
+      if (!action.exclusive) return { ...state, activeQuestionId: action.id };
       return {
         ...state,
         activeQuestionId: action.id,
@@ -634,7 +633,7 @@ export default function SubmissionWizard({
   }
 
   function switchToQuestion(questionId: string) {
-    dispatch({ type: "SET_ACTIVE_QUESTION", id: questionId });
+    dispatch({ type: "SET_ACTIVE_QUESTION", id: questionId, exclusive: true });
     dispatch({ type: "GO_TO_STEP", step: "answerQuestion" });
   }
 
