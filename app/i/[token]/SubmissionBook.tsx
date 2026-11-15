@@ -72,6 +72,17 @@ const ADMIN_PLACEHOLDER: Record<Lang, string> = {
   EN: "The guest's text will appear here.",
 };
 
+// Shown to a real guest (not an admin) on an ALL-mode review screen's
+// unanswered question card (showAllQuestions) — ADMIN_PLACEHOLDER's "the
+// guest will enter text here" reads oddly in the second/third person to the
+// guest themselves, who IS that guest, and was mistaken for a bug ("why
+// isn't it showing my answer?") rather than "you haven't answered this one".
+const GUEST_UNANSWERED_PLACEHOLDER: Record<Lang, string> = {
+  HE: "עדיין לא ענית על השאלה הזו — אפשר להוסיף דרך \"עריכה\".",
+  RU: "Вы пока не ответили на этот вопрос — можно добавить через «Редактировать».",
+  EN: "You haven't answered this question yet — you can add one via \"Edit\".",
+};
+
 export const BOOK_STYLES = `
   /* container-type here (rather than a @media viewport query below) means the
      book's two-column layout responds to how wide ITS OWN box is, not the
@@ -773,7 +784,9 @@ export function BookTextPage({
                 </button>
               </>
             ) : (
-              <div className="sub-preview-quote-box">{answerText ?? ADMIN_PLACEHOLDER[lang]}</div>
+              <div className="sub-preview-quote-box">
+                {answerText ?? (isAdminPreview ? ADMIN_PLACEHOLDER[lang] : GUEST_UNANSWERED_PLACEHOLDER[lang])}
+              </div>
             )}
           </div>
         );
