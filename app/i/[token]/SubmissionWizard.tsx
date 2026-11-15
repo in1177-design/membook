@@ -607,6 +607,10 @@ export default function SubmissionWizard({
       dispatch({ type: "SET_ACTIVE_QUESTION", id: questions[activeIndex + 1].id });
       return;
     }
+    // Move on immediately — each answer already autosaved on blur, so this
+    // save is only a safety net; waiting on it left the button looking dead
+    // for ~2.5s on the live site.
+    dispatch({ type: "GO_TO_STEP", step: "photoDate" });
     dispatch({ type: "SAVE_START" });
     try {
       await postSubmission({
@@ -617,7 +621,6 @@ export default function SubmissionWizard({
     } catch (e) {
       dispatch({ type: "SAVE_ERROR", error: e instanceof Error ? e.message : "שגיאה" });
     }
-    dispatch({ type: "GO_TO_STEP", step: "photoDate" });
   }
 
   async function handleNextFromPhotoDate() {
