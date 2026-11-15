@@ -474,6 +474,7 @@ export default function BuildPage({ project }: { project: ProjectData }) {
               dateLocation=""
               blessingText={null}
               blessingSignedBy={null}
+              hideBlessing={isAllMode}
               onBackToEdit={() => {}}
               onConfirm={() => {}}
               isSubmitting={false}

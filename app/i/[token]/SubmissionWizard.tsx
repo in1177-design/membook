@@ -851,6 +851,7 @@ export default function SubmissionWizard({
           // eyebrow, progress bar and an enabled send button all come back,
           // so they can actually send the updated version.
           isSubmittedView={isCompleted && !hasChanges}
+          hideBlessing={questionMode === "ALL"}
         />
       ) : state.step === "photoDate" ? (
         <div className="sub-book-outer">

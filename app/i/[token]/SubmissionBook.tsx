@@ -516,6 +516,7 @@ export function BookTextPage({
   editableAnswers,
   editableAdditionalText,
   pageCaption,
+  hideBlessing,
 }: {
   content: Record<Lang, LangContent>;
   lang: Lang;
@@ -570,6 +571,13 @@ export function BookTextPage({
   // card with eyebrow label and description text. Optional, passed only when
   // this component is used in admin context (not for real guests).
   pageCaption?: { label: string; description: string };
+  // True for an ALL-mode project — that flow never collects a blessing at all
+  // (see SubmissionWizard.tsx's STEP_ORDER_ALL), so the card would otherwise
+  // show a permanent "nothing written yet" placeholder on every such
+  // submission's review screen. Default false keeps every other caller
+  // (PICK_ONE, and admin tools that don't know/care about mode) exactly as
+  // before.
+  hideBlessing?: boolean;
 }) {
   const c = content[lang];
   const answeredQuestions = questions.filter((q) => (answers[q.id] ?? "").trim().length > 0);
@@ -643,6 +651,7 @@ export function BookTextPage({
           <p style={{ fontSize: 12, color: "#bbb", margin: "0 0 16px" }}>{pageCaption.description}</p>
         </>
       )}
+      {!hideBlessing && (
       <div className="sub-preview-section">
         <div className="sub-preview-section-head">
           <p className="sub-preview-section-title">
@@ -694,6 +703,7 @@ export function BookTextPage({
           </p>
         )}
       </div>
+      )}
 
       {questionSections.map(({ q, answerText }) => {
         const editableAnswer = editableAnswers?.[q.id];
