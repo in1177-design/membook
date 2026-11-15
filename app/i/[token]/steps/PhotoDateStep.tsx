@@ -1,16 +1,14 @@
 import type { Lang, LangContent } from "../types";
 
 const STEP_TITLE: Record<Lang, string> = {
-  HE: "תמונה ותאריך",
-  RU: "Фото и дата",
-  EN: "Photo & date",
+  HE: "תמונה",
+  RU: "Фото",
+  EN: "Photo",
 };
 
 export default function PhotoDateStep({
   lang,
   c,
-  dateLocation,
-  onDateLocationChange,
   photoPreviewUrl,
   onPhotoChange,
   onBack,
@@ -20,8 +18,6 @@ export default function PhotoDateStep({
 }: {
   lang: Lang;
   c: LangContent;
-  dateLocation: string;
-  onDateLocationChange: (value: string) => void;
   photoPreviewUrl: string | null;
   onPhotoChange: (file: File | null) => void;
   onBack: () => void;
@@ -35,16 +31,6 @@ export default function PhotoDateStep({
         <div className="sub-page-form-top">
           <p className="sub-eyebrow">{STEP_TITLE[lang]}</p>
           <hr className="sub-divider" />
-
-          <label>
-            <span className="sub-field-label">{c.dateLocationLabel}</span>
-            <input
-              className="sub-date-input"
-              value={dateLocation}
-              onChange={(e) => onDateLocationChange(e.target.value)}
-              placeholder={c.dateLocationPlaceholder}
-            />
-          </label>
         </div>
 
         <div className="sub-page-form-bottom">

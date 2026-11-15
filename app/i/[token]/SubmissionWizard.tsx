@@ -876,8 +876,6 @@ export default function SubmissionWizard({
             <PhotoDateStep
               lang={state.lang}
               c={c}
-              dateLocation={state.dateLocation}
-              onDateLocationChange={(value) => dispatch({ type: "SET_DATE_LOCATION", value })}
               photoPreviewUrl={state.photoPreviewUrl}
               onPhotoChange={handlePhotoChange}
               onBack={() => dispatch({ type: "GO_TO_STEP", step: "questions" })}
