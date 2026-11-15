@@ -585,7 +585,10 @@ export default function BuildPage({ project }: { project: ProjectData }) {
                 dispatch={previewQuestionsDispatch}
                 onBlurAnswer={() => {}}
                 onBack={() => {}}
-                onNext={() => {}}
+                onNext={() => {
+                  const i = previewQuestionList.findIndex((q) => q.id === previewActiveQuestionId);
+                  if (i !== -1 && i < previewQuestionList.length - 1) setPreviewActiveQuestionId(previewQuestionList[i + 1].id);
+                }}
               />
             ) : previewSubStep === "choose" || !previewSelectedQuestion ? (
               <ChooseQuestionStep

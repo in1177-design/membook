@@ -599,6 +599,14 @@ export default function SubmissionWizard({
   }
 
   async function handleNextFromQuestions() {
+    // Walks through the questions one card at a time: "הבא" opens the next
+    // question and only leaves the step after the last one (or when every
+    // card is collapsed). The open answer already autosaves on blur.
+    const activeIndex = questions.findIndex((q) => q.id === state.activeQuestionId);
+    if (activeIndex !== -1 && activeIndex < questions.length - 1) {
+      dispatch({ type: "SET_ACTIVE_QUESTION", id: questions[activeIndex + 1].id });
+      return;
+    }
     dispatch({ type: "SAVE_START" });
     try {
       await postSubmission({
