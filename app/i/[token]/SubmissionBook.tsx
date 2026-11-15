@@ -517,6 +517,7 @@ export function BookTextPage({
   editableAdditionalText,
   pageCaption,
   hideBlessing,
+  showAllQuestions,
 }: {
   content: Record<Lang, LangContent>;
   lang: Lang;
@@ -578,6 +579,12 @@ export function BookTextPage({
   // (PICK_ONE, and admin tools that don't know/care about mode) exactly as
   // before.
   hideBlessing?: boolean;
+  // True for an ALL-mode project — answering every question isn't required
+  // (QuestionsStep's "הבא" is never disabled), so the review screen lists
+  // every configured question, answered or not, rather than only the ones
+  // the guest actually filled in. PICK_ONE only ever has the one chosen
+  // question anyway, so it keeps the answered-only filter (default false).
+  showAllQuestions?: boolean;
 }) {
   const c = content[lang];
   const answeredQuestions = questions.filter((q) => (answers[q.id] ?? "").trim().length > 0);
@@ -639,7 +646,9 @@ export function BookTextPage({
   // question goes through editableAdditionalText below instead.
   const questionSections = isAdminPreview
     ? questions.slice(0, 1).map((q) => ({ q, answerText: null as string | null }))
-    : answeredQuestions.map((q) => ({ q, answerText: answers[q.id] }));
+    : showAllQuestions
+      ? questions.map((q) => ({ q, answerText: answers[q.id]?.trim() ? answers[q.id] : null }))
+      : answeredQuestions.map((q) => ({ q, answerText: answers[q.id] }));
 
   const summary = (
     <div>

@@ -834,7 +834,24 @@ export default function SubmissionWizard({
           blessingText={questionMode === "PICK_ONE" ? state.blessingText : null}
           blessingSignedBy={questionMode === "PICK_ONE" ? state.blessingSignedBy : null}
           onBackToEdit={() => dispatch({ type: "GO_TO_STEP", step: backToEditStep })}
-          onEdit={(step) => dispatch({ type: "GO_TO_STEP", step })}
+          // ALL mode has no dedicated "answerQuestion"/"photo" screens of its
+          // own (see STEP_ORDER_ALL) — a question card's "עריכה" link goes
+          // back to the shared questions list, and the photo panel's goes to
+          // the combined photo/date step, instead of PICK_ONE's standalone
+          // ones.
+          onEdit={(step) =>
+            dispatch({
+              type: "GO_TO_STEP",
+              step:
+                questionMode === "ALL"
+                  ? step === "answerQuestion"
+                    ? "questions"
+                    : step === "photo"
+                      ? "photoDate"
+                      : step
+                  : step,
+            })
+          }
           onConfirm={handleConfirmFinal}
           isSubmitting={state.submitStatus === "pending"}
           confirmDisabled={!hasChanges}
@@ -852,6 +869,7 @@ export default function SubmissionWizard({
           // so they can actually send the updated version.
           isSubmittedView={isCompleted && !hasChanges}
           hideBlessing={questionMode === "ALL"}
+          showAllQuestions={questionMode === "ALL"}
         />
       ) : state.step === "photoDate" ? (
         <div className="sub-book-outer">

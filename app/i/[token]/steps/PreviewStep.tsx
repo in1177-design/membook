@@ -21,6 +21,7 @@ export default function PreviewStep({
   stepTotal,
   isSubmittedView,
   hideBlessing,
+  showAllQuestions,
 }: {
   content: Record<Lang, LangContent>;
   lang: Lang;
@@ -52,8 +53,9 @@ export default function PreviewStep({
   // this back to the normal pre-send view. See SubmissionWizard's
   // isCompleted && !hasChanges.
   isSubmittedView?: boolean;
-  // True for an ALL-mode project — see SubmissionBook.tsx's same-named prop.
+  // True for an ALL-mode project — see SubmissionBook.tsx's same-named props.
   hideBlessing?: boolean;
+  showAllQuestions?: boolean;
 }) {
   return (
     <SubmissionBook
@@ -76,6 +78,7 @@ export default function PreviewStep({
       stepTotal={stepTotal}
       isSubmittedView={isSubmittedView}
       hideBlessing={hideBlessing}
+      showAllQuestions={showAllQuestions}
     />
   );
 }
