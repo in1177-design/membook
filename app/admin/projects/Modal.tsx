@@ -38,6 +38,9 @@ export default function Modal({
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") closeAndBlur();
+      // While typing (AlbumPageView's inline editing) the arrows belong to
+      // the text cursor — paging here would drop the unsaved edit.
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
       // The arrow buttons are plain flex siblings with no explicit
       // `direction`, so they inherit the page's dir="rtl" — the DOM's
       // first child (prev) ends up rendered on the visual right, the last
