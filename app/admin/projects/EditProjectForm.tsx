@@ -165,10 +165,12 @@ export default function EditProjectForm({ project, eventTypeOptions, questionTem
     setError(null);
     setSubmitting(true);
     try {
-      await updateProjectDetails(project.id, new FormData(e.currentTarget));
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "משהו השתבש, נסי שוב");
+      const result = await updateProjectDetails(project.id, new FormData(e.currentTarget));
+      if (result.ok) onSaved();
+      else setError(result.error);
+    } catch {
+      setError("השמירה נכשלה, נסי שוב בעוד כמה שניות");
+    } finally {
       setSubmitting(false);
     }
   }

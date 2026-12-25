@@ -48,6 +48,12 @@ function toQuestionMode(value: FormDataEntryValue | null): QuestionMode {
   return value === "PICK_ONE" ? "PICK_ONE" : "ALL";
 }
 
+// Neon suspends the database after a few idle minutes, so the first query
+// after a pause waits for it to wake up. Prisma's defaults (2s to start an
+// interactive transaction, 5s to finish it) are too short for that from
+// Vercel and fail the save with P2028.
+const TRANSACTION_OPTIONS = { maxWait: 15_000, timeout: 20_000 };
+
 export async function createProject(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name) throw new Error("שם הפרויקט חובה");
@@ -140,9 +146,14 @@ export async function createProject(formData: FormData) {
   redirect(`/admin/projects/${project.id}`);
 }
 
-export async function updateProjectDetails(projectId: string, formData: FormData) {
+// Expected failures are returned, not thrown: Next.js replaces the message of
+// any error thrown from a server action in production.
+export async function updateProjectDetails(
+  projectId: string,
+  formData: FormData
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("שם הפרויקט חובה");
+  if (!name) return { ok: false, error: "שם הפרויקט חובה" };
 
   const eventTypeSelect = String(formData.get("eventType") ?? "").trim();
   const eventTypeNew = String(formData.get("eventTypeNew") ?? "").trim();
@@ -266,11 +277,11 @@ export async function updateProjectDetails(projectId: string, formData: FormData
           });
         }
       }
-    });
+    }, TRANSACTION_OPTIONS);
   } catch (err) {
     const code = (err as { code?: string } | null)?.code;
     if (code === "P2003" || code === "P2014") {
-      throw new Error("לא ניתן להסיר שאלה שכבר יש לה תשובות ממוזמנים");
+      return { ok: false, error: "לא ניתן להסיר שאלה שכבר יש לה תשובות ממוזמנים" };
     }
     throw err;
   }
@@ -302,6 +313,7 @@ export async function updateProjectDetails(projectId: string, formData: FormData
 
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${projectId}`);
+  return { ok: true };
 }
 
 // Lightweight, single-purpose update for the step-by-step "build" page — saves
@@ -341,7 +353,7 @@ export async function updateProjectQuestions(
         ids.push(created.id);
       }
     }
-  });
+  }, TRANSACTION_OPTIONS);
   revalidatePath(`/admin/projects/${projectId}/build`);
   return { ids };
 }
