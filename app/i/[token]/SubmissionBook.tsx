@@ -598,7 +598,6 @@ export function BookTextPage({
   showAllQuestions?: boolean;
 }) {
   const c = content[lang];
-  const answeredQuestions = questions.filter((q) => (answers[q.id] ?? "").trim().length > 0);
   const isAdminEditable = Boolean(editableAnswers);
 
   // Which section (if any) is currently showing its <textarea> instead of
@@ -608,6 +607,14 @@ export function BookTextPage({
   // as soon as the admin clicks/tabs away — the yellow "editing" box used to
   // just stay open indefinitely with no visual confirmation anything saved.
   const [editingSection, setEditingSection] = useState<string | null>(null);
+
+  // The question being edited stays listed even once its text is emptied —
+  // `answers` is live state in admin edit mode, so filtering on it alone
+  // would unmount the textarea on the last deleted character, before its
+  // onBlur could save the now-empty answer.
+  const answeredQuestions = questions.filter(
+    (q) => (answers[q.id] ?? "").trim().length > 0 || editingSection === q.id
+  );
 
   // Blessing text + "מאת" live in two separate cards (see the signed-by
   // footer bar below) but are one logical edit group, saved together — a
